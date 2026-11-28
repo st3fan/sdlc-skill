@@ -10,7 +10,10 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,5 +23,5 @@ jobs:
         run: |
           grep -q '^name: sdlc$' skills/sdlc/SKILL.md
           grep -q '^description:' skills/sdlc/SKILL.md
-      - name: Test bootstrap updater
+      - name: Test SDLC scripts
         run: python3 -m unittest discover -s skills/sdlc/tests -v

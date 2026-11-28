@@ -68,12 +68,25 @@ For a CLI, this may mean a native executable distributed through GitHub Releases
 
 ## Start a new project
 
-1. Create/open a repository and start Codex there.
-2. Run `$sdlc bootstrap`. Codex inspects the repository, identifies whether it is a CLI, library, service, or app, and asks focused questions about languages, frameworks, storage, **packaging**, **distribution**, **hosting**, **deployment**, tooling, and engineering preferences *where relevant*. A CLI can have no hosting; an early project may leave deployment **Undecided**. Prefer the simplest current fit rather than introducing Docker or Kubernetes by default. Codex presents the `TECHNOLOGY.md` draft for approval in conversation. It opens a **Bootstrap: Stefan's Development Lifecycle** PR with `AGENTS.md`, `HUMANS.md`, and the technology policy. Review and merge the PR; bootstrap never merges automatically.
-3. Run `$sdlc objective`. Codex asks focused questions about purpose, audience, outcomes, direction, non-goals, and principles. It records the proposal in a regular GitHub Intent Issue body, then opens a PR for `OBJECTIVE.md` after your approval.
-4. Run `$sdlc intent <your idea>` whenever you want to begin another stream of work.
+1. Create or choose a GitHub repository with a default branch, then clone it locally. Git, Python 3.10 or newer, and an authenticated GitHub CLI (`gh`) are required.
+2. Create an open GitHub Project with a single-select **Status** field and at least one option. From the repository's **Projects** tab, link the Project and make sure your `gh` account has access. Intent work requires Project write access. For a `gh` OAuth token, grant the Project scope with `gh auth refresh -s project`. Start Codex from the clone after completing this setup. [GitHub's Project linking instructions](https://docs.github.com/en/issues/planning-and-tracking-with-projects/managing-your-project/adding-your-project-to-a-repository)
+3. Run `$sdlc bootstrap`. Codex inspects the repository, identifies whether it is a CLI, library, service, or app, and asks focused questions about languages, frameworks, storage, **packaging**, **distribution**, **hosting**, **deployment**, tooling, and engineering preferences *where relevant*. A CLI can have no hosting, and an early project may leave deployment **Undecided**. Prefer the simplest current fit. Codex presents the `TECHNOLOGY.md` draft for approval in conversation, then opens a **Bootstrap: Stefan's Development Lifecycle** PR with `AGENTS.md`, `HUMANS.md`, and the technology policy. Review and merge the PR.
+4. Run `$sdlc objective`. Codex asks focused questions about purpose, audience, outcomes, direction, non-goals, and principles. It records the proposal in a regular GitHub Intent Issue body, then opens a PR for `OBJECTIVE.md` after your approval.
+5. Run `$sdlc intent <your idea>` whenever you want to begin another stream of work.
 
 No special Issue #1, Version Issue, or version-based PR stack is required. For an existing repository, the skill adapts its guidance while retaining existing security and operational constraints.
+
+### Check GitHub access
+
+The skill runs preflight before every action, including first-time bootstrap. You can run it from the clone to check setup yourself. Use the script path from your skill installation.
+
+```sh
+python3 "$HOME/.local/share/sdlc-skill/skills/sdlc/scripts/github_preflight.py" --action bootstrap
+```
+
+Preflight uses `origin` by default. Pass `--remote NAME` for a different target remote and `--project OWNER/NUMBER` when several open Projects are linked. Use the same selections for any direct Bootstrap PR commands. Before pushing, use `--push-branch BRANCH` to check repository write access, Git identity, and push transport. GitHub can still enforce branch rules on the real push.
+
+Preflight checks Git with the clone's configured SSH or HTTPS transport. For SSH on macOS or Linux, check the key, the agent, and the verified GitHub host key. For HTTPS, `gh auth login --git-protocol https` and `gh auth setup-git` let Git use `gh` as a credential helper. To migrate an existing clone from SSH to HTTPS, update its `origin` URL and any separate push URL too. [GitHub SSH troubleshooting](https://docs.github.com/en/authentication/troubleshooting-ssh) · [GitHub CLI authentication](https://docs.github.com/en/github-cli/github-cli/authenticating-with-github-cli)
 
 ## Where artifacts live
 
@@ -105,7 +118,7 @@ Then from each project that you want to refresh, run `$sdlc bootstrap` again to 
 
 The bootstrap script replaces only the text between `<!-- sdlc:managed:start -->` and `<!-- sdlc:managed:end -->`. It never overwrites custom text outside those markers. For **previously unmanaged** documents, it appends a managed section for review rather than replacing old rules. Codex should reconcile contradictory legacy instructions with you.
 
-The actual `$sdlc bootstrap` action previews an isolated worktree and then opens a PR from a temporary branch based on the remote default branch. It stages only `AGENTS.md`, `HUMANS.md`, and `TECHNOLOGY.md` (when new or changed), leaves your current checkout unchanged, and never merges the PR. It requires a **clean worktree**, a GitHub remote, Git identity, and an authenticated `gh` CLI. An existing open Bootstrap PR is reported instead of creating a duplicate.
+The actual `$sdlc bootstrap` action previews an isolated worktree and then opens a PR from a temporary branch based on the remote default branch. It stages only `AGENTS.md`, `HUMANS.md`, and `TECHNOLOGY.md` (when new or changed), leaves your current checkout unchanged, and never merges the PR. In addition to the preflight, bootstrap requires a **clean worktree**. An existing open Bootstrap PR is reported instead of creating a duplicate.
 
 You can inspect the proposed changes **without creating a PR**. When the project lacks `TECHNOLOGY.md` or you approved a new version, Codex writes the completed draft to a temporary file outside the repository and passes it to both commands:
 
@@ -136,8 +149,10 @@ skills/sdlc/
   references/intent.md
   scripts/bootstrap.py
   scripts/bootstrap_pr.py
+  scripts/github_preflight.py
   tests/test_bootstrap.py
   tests/test_bootstrap_pr.py
+  tests/test_github_preflight.py
 ```
 
 Run tests from the skill repository root:
@@ -146,7 +161,7 @@ Run tests from the skill repository root:
 python3 -m unittest discover -s skills/sdlc/tests -v
 ```
 
-The Bootstrap PR workflow requires Python 3.10+ and no third-party libraries. Codex needs Git and an authenticated GitHub CLI (`gh`) or an equivalent authorized GitHub integration for GitHub operations.
+The bundled scripts require Python 3.10 or newer and use the standard library.
 
 ## Scope
 

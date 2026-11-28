@@ -1,7 +1,7 @@
 <!-- sdlc:managed:start -->
 # Working with Stefan's Development Lifecycle
 
-This project uses the **`$sdlc` Codex skill**. Install it once for your user account to use it across repositories. Run Codex from the target project directory and invoke one of the following:
+This project uses the **`$sdlc` Codex skill**. Install it once for your user account to use it across repositories. Before any SDLC action, including first-time bootstrap, clone the target GitHub repository and set up and link its GitHub Project. Run Codex from the clone with working `git` and authenticated `gh`, then invoke one of the following:
 
 | What you want | What to type in Codex |
 | --- | --- |

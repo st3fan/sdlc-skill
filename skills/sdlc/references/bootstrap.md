@@ -2,6 +2,8 @@
 
 **Goal:** Through a short conversation, establish or confirm the project's technology stack and preferences, then open a **Bootstrap pull request** for `AGENTS.md`, `HUMANS.md`, and `TECHNOLOGY.md`. Creating files only in the current checkout is **not** a completed bootstrap.
 
+Start in the existing GitHub clone after the repository's Project is set up and linked. Run the [required preflight](../SKILL.md#required-preflight) with `--action bootstrap` before starting the conversation, even when bootstrapping for the first time.
+
 ## Conversation-first preparation
 
 1. Identify the target GitHub repository and default branch. Read existing `AGENTS.md`, `HUMANS.md`, `TECHNOLOGY.md` (if any), the dependency files, existing code, and operational safeguards. Work in the target project, not the skill repository. Never overwrite unrelated changes.
@@ -18,7 +20,7 @@
      --technology-file /tmp/approved-technology.md --dry-run
    ```
 
-   Resolve the script path from the installed skill. Use the **same approved file** for the dry run and PR; omit `--technology-file` only when an existing `TECHNOLOGY.md` is retained unchanged. The script uses an isolated Git worktree based on the remote default branch, leaving the user's checkout unchanged.
+   Resolve the script path from the installed skill. Use the **same approved file** for the dry run and PR. Omit `--technology-file` only when an existing `TECHNOLOGY.md` is retained unchanged. Pass the same `--project` and `--remote` options used for preflight. The script rechecks preflight and uses an isolated Git worktree based on the remote default branch.
 6. Inspect the proposed diff and reconcile conflicts in legacy instructions. In particular, preserve stricter project-specific security and operational rules. The script's low-level updater only replaces sections between `<!-- sdlc:managed:start -->` and `<!-- sdlc:managed:end -->`; on first adoption it appends managed guidance rather than deleting existing custom text. Stop for a human decision when you find a material conflict.
 7. **Complete bootstrap by opening the PR**:
 
