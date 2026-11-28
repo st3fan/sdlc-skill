@@ -155,6 +155,7 @@ skills/sdlc/
   references/objective.md
   references/idea.md
   references/intent.md
+  references/repository-guidance.md
   scripts/bootstrap.py
   scripts/bootstrap_pr.py
   scripts/github_preflight.py
@@ -170,6 +171,10 @@ python3 -m unittest discover -s skills/sdlc/tests -v
 ```
 
 The bundled scripts require Python 3.10 or newer and use the standard library.
+
+## Monorepo guidance
+
+You can keep all guidance at the root of a repository of any size. If component guidance is useful, add the relevant `AGENTS.md`, `README.md`, `OBJECTIVE.md`, or `TECHNOLOGY.md` to the directories they apply to. Codex reads the guides along each affected path, from the root through any intermediate directories. Component guidance can override defaults within its scope. [Repository and component guidance](skills/sdlc/references/repository-guidance.md)
 
 ## Scope
 
