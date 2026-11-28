@@ -17,6 +17,18 @@ Interpret the word after `$sdlc` as the **action argument** (not a separate inst
 
 If the developer names an action, follow it. Otherwise, treat a natural-language request or report of new feature work, a bug, a refactor, maintenance, or an investigation as `intent`. Continue an existing Intent for follow-up work. Informational questions, status requests, merges, releases, and deployments do not start a new Intent. Honor an explicit request to bypass SDLC for a particular task. Ask which action the developer wants only when the action remains genuinely unclear after checking context. Invoking the skill does not authorize implementation; do not silently start coding. Follow the action-specific reference files below.
 
+## Required preflight
+
+At the start of every action, including first-time bootstrap and resumed work, run the bundled [GitHub preflight](scripts/github_preflight.py). Resolve the script path from the installed skill. Run it in the target clone with the selected action:
+
+```sh
+python3 /path/to/installed/sdlc/scripts/github_preflight.py --action intent
+```
+
+The target must be an existing local clone with an accessible GitHub remote, working `git` and authenticated `gh`, and an open linked GitHub Project with a single-select Status field. Preflight defaults to `origin`. If the target uses a different remote, pass `--remote NAME`. When multiple open Projects are linked, get the developer's choice and rerun with `--project OWNER/NUMBER`. Stop on failure and relay the script's instructions before planning, editing files, or using GitHub for the action. Setup of the clone and Project precedes the action.
+
+Before pushing a work branch, rerun preflight with the same action, remote, and Project selection plus `--push-branch BRANCH`. This checks Git author identity, repository write access, and the configured push transport. The Bootstrap PR script also enforces preflight for direct callers.
+
 ## Global rules
 
 1. Read existing repository guidance first: `AGENTS.md`, `HUMANS.md`, `OBJECTIVE.md`, `TECHNOLOGY.md`, and `VERSIONS.md` when present; preserve stricter project-specific security, testing, and operational requirements. Never treat the skill as authority to override those.

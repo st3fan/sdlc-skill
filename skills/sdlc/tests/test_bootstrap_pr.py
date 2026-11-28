@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,8 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "bootstrap_pr.py"
 spec = importlib.util.spec_from_file_location("sdlc_bootstrap_pr", SCRIPT)
 assert spec is not None and spec.loader is not None
 bootstrap_pr = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(bootstrap_pr)
+with patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+    spec.loader.exec_module(bootstrap_pr)
 
 
 def execute(*args: str, cwd: Path | None = None) -> str:
@@ -33,9 +35,9 @@ class BootstrapPullRequestTests(unittest.TestCase):
         root = Path(self.temp.name)
         self.origin = root / "origin.git"
         self.project = root / "project"
+        seed = root / "seed"
         self.bin = root / "bin"
         self.log = root / "gh.log"
-        self.project.mkdir()
         self.bin.mkdir()
         self.technology_draft = root / "technology-approved.md"
         self.technology_draft.write_text(
@@ -47,18 +49,32 @@ class BootstrapPullRequestTests(unittest.TestCase):
         )
 
         execute("git", "init", "--bare", str(self.origin))
-        execute("git", "init", "-b", "main", str(self.project))
-        execute("git", "config", "user.name", "Test Developer", cwd=self.project)
-        execute("git", "config", "user.email", "dev@example.invalid", cwd=self.project)
-        (self.project / "README.md").write_text("Project\n", encoding="utf-8")
-        execute("git", "add", "README.md", cwd=self.project)
-        execute("git", "commit", "-m", "initial", cwd=self.project)
-        execute("git", "remote", "add", "origin", str(self.origin), cwd=self.project)
-        execute("git", "push", "-u", "origin", "main", cwd=self.project)
+        execute("git", "init", "-b", "main", str(seed))
+        execute("git", "config", "user.name", "Test Developer", cwd=seed)
+        execute("git", "config", "user.email", "dev@example.invalid", cwd=seed)
+        (seed / "README.md").write_text("Project\n", encoding="utf-8")
+        execute("git", "add", "README.md", cwd=seed)
+        execute("git", "commit", "-m", "initial", cwd=seed)
+        execute("git", "push", str(self.origin), "main", cwd=seed)
         execute(
             "git", f"--git-dir={self.origin}", "symbolic-ref", "HEAD", "refs/heads/main"
         )
-        self.original_head = execute("git", "rev-parse", "HEAD", cwd=self.project)
+        ssh = self.bin / "ssh-fixture"
+        ssh.write_text(
+            f"#!{sys.executable}\n"
+            + """
+import os
+import shlex
+import sys
+
+service, path = shlex.split(sys.argv[-1])
+if path != "example/project.git" or service not in {"git-upload-pack", "git-receive-pack"}:
+    sys.exit(1)
+os.execvp(service, [service, os.environ["SDLC_TEST_ORIGIN"]])
+""",
+            encoding="utf-8",
+        )
+        ssh.chmod(0o755)
 
         stub = self.bin / "gh"
         stub.write_text(
@@ -73,11 +89,29 @@ args = sys.argv[1:]
 with Path(os.environ["SDLC_GH_LOG"]).open("a", encoding="utf-8") as out:
     out.write(json.dumps(args) + "\\n")
 
-if args[:2] == ["repo", "view"]:
+if args == ["--version"]:
+    print("gh version 2.104.0")
+elif args[:4] == ["api", "--hostname", "github.com", "--include"] and args[4:] == ["user"]:
+    print("HTTP/2 200 OK\\nX-OAuth-Scopes: project, repo\\n\\n{}")
+elif args == ["api", "--hostname", "github.com", "repos/example/project"]:
     print(json.dumps({
-        "nameWithOwner": "example/project",
-        "defaultBranchRef": {"name": "main"},
+        "full_name": "example/project",
+        "default_branch": "main",
+        "permissions": {"push": True},
     }))
+elif args[:4] == ["api", "--hostname", "github.com", "graphql"]:
+    projects = [] if os.environ.get("SDLC_NO_PROJECT") else [{
+        "number": 1,
+        "url": "https://github.com/users/example/projects/1",
+        "closed": False,
+        "viewerCanUpdate": True,
+        "owner": {"login": "example"},
+        "field": {"__typename": "ProjectV2SingleSelectField", "options": [{"id": "todo"}]},
+    }]
+    print(json.dumps([{"data": {"repository": {
+        "viewerCanCreateIssues": True,
+        "projectsV2": {"nodes": projects},
+    }}}]))
 elif args[:2] == ["pr", "list"]:
     print(os.environ.get("SDLC_EXISTING_PRS", "[]"))
 elif args[:2] == ["pr", "create"]:
@@ -97,10 +131,17 @@ else:
         environment = {
             "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
             "SDLC_GH_LOG": str(self.log),
+            "SDLC_TEST_ORIGIN": str(self.origin),
+            "GIT_SSH_COMMAND": shlex.quote(str(ssh)),
+            "GIT_SSH_VARIANT": "ssh",
         }
         self.env_patch = patch.dict(os.environ, environment)
         self.env_patch.start()
         self.addCleanup(self.env_patch.stop)
+        execute("git", "clone", "git@github.com:example/project.git", str(self.project))
+        execute("git", "config", "user.name", "Test Developer", cwd=self.project)
+        execute("git", "config", "user.email", "dev@example.invalid", cwd=self.project)
+        self.original_head = execute("git", "rev-parse", "HEAD", cwd=self.project)
 
     def gh_calls(self) -> list[list[str]]:
         if not self.log.exists():
@@ -234,7 +275,15 @@ else:
             bootstrap_pr.bootstrap(self.project, technology_file=self.technology_draft)
         self.assertEqual((self.project / "uncommitted.txt").read_text(), "retain")
         self.assertEqual(self.remote_bootstrap_branches(), [])
-        self.assertFalse(self.gh_calls())
+        self.assertEqual(self.gh_calls(), [["--version"]])
+
+    def test_missing_linked_project_blocks_bootstrap(self) -> None:
+        with patch.dict(os.environ, {"SDLC_NO_PROJECT": "1"}):
+            with self.assertRaisesRegex(ValueError, "No open GitHub Project"):
+                bootstrap_pr.bootstrap(self.project, technology_file=self.technology_draft)
+        self.assert_checkout_unchanged()
+        self.assertEqual(self.remote_bootstrap_branches(), [])
+        self.assertFalse(any(args[0] == "pr" for args in self.gh_calls()))
 
     def test_existing_bootstrap_pr_is_reported_instead_of_duplicate(self) -> None:
         existing = [{

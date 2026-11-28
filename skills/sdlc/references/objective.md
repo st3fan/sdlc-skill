@@ -14,7 +14,6 @@
    - Guiding principles
    Do not add detailed feature plans, architecture designs, milestone dates, version numbers, or release calendars.
 5. **Present a concise but complete approval summary in Codex**: purpose, audience, desired outcomes, direction, non-goals, and any remaining risks/assumptions. Ask for explicit approval of that direction **in the conversation**; the Issue URL is for reference, not required homework. Sync the approved direction into the Issue body. Only then use a short-lived branch and open a PR adding/updating `OBJECTIVE.md`, linked to the Intent Issue. Do not merge without separate authorization.
-6. For a new project without a configured GitHub remote, prepare a reviewable draft locally, tell the human what is missing to open the Issue/PR, and do not invent an issue number or claim it has been saved in GitHub.
-7. After approved merge, close the bootstrap/update Intent Issue when its criteria are met. Future work should be evaluated against the objective, but changing it requires a new or existing approved Intent Issue and PR.
+6. After approved merge, close the bootstrap/update Intent Issue when its criteria are met. Future work should be evaluated against the objective, but changing it requires a new or existing approved Intent Issue and PR.
 
 Example prompt: `$sdlc objective Help me define the purpose and direction of this repository; ask questions before proposing the charter.`
