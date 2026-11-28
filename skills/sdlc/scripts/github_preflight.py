@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the local clone, GitHub access, and linked Project before SDLC work."""
+"""Check the local clone and GitHub access before SDLC work."""
 
 from __future__ import annotations
 
@@ -17,21 +17,10 @@ from urllib.parse import urlsplit
 
 
 TIMEOUT = 30
-PROJECT_QUERY = """
-query($owner: String!, $name: String!, $endCursor: String) {
+ISSUE_ACCESS_QUERY = """
+query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     viewerCanCreateIssues
-    projectsV2(first: 50, after: $endCursor) {
-      pageInfo { hasNextPage endCursor }
-      nodes {
-        number url closed viewerCanUpdate
-        owner { ... on Organization { login } ... on User { login } }
-        field(name: "Status") {
-          __typename
-          ... on ProjectV2SingleSelectField { options { id } }
-        }
-      }
-    }
   }
 }
 """
@@ -52,7 +41,6 @@ class Context(NamedTuple):
     remote_name: str
     remote: Remote
     default_branch: str
-    project: str
     can_push: bool
 
     @property
@@ -122,32 +110,23 @@ def transport_help(remote: Remote) -> str:
     )
 
 
-def select_project(projects: list[dict], selection: str | None, require_write: bool) -> str:
-    open_projects = {
-        f"{project['owner']['login']}/{project['number']}": project
-        for project in projects if project and not project["closed"]
-    }
-    if not open_projects:
-        raise PreflightError(
-            "No open GitHub Project is visible for this repository. Create or reopen a Project, "
-            "link it from the repository's Projects tab, and verify your account has access."
-        )
-    if selection is None and len(open_projects) == 1:
-        selection = next(iter(open_projects))
-    key = next((key for key in open_projects if key.lower() == (selection or "").lower()), None)
-    if key is None:
-        choices = ", ".join(sorted(open_projects))
-        raise PreflightError(f"Select an open linked GitHub Project with --project OWNER/NUMBER. Available: {choices}.")
-    project = open_projects[key]
-    field = project["field"] or {}
-    if field.get("__typename") != "ProjectV2SingleSelectField" or not field.get("options"):
-        raise PreflightError(f"Configure a single-select Status field with at least one option on Project {key}.")
-    if require_write and not project["viewerCanUpdate"]:
-        raise PreflightError(f"Ask a Project admin to grant write access to Project {key}.")
-    return project["url"]
+def check_issue_access(root: Path, remote: Remote) -> None:
+    owner, name = remote.repository.split("/")
+    issue_help = f"Cannot verify Issue access. Check your gh account's access to {remote.repository}."
+    output = run(
+        root, "gh", "api", "--hostname", remote.host, "graphql",
+        "-f", f"query={ISSUE_ACCESS_QUERY}", "-f", f"owner={owner}", "-f", f"name={name}",
+        failure=issue_help,
+    )
+    try:
+        can_create = json.loads(output)["data"]["repository"]["viewerCanCreateIssues"]
+    except (ValueError, KeyError, TypeError):
+        raise PreflightError(issue_help) from None
+    if not can_create:
+        raise PreflightError("Ask a repository admin to grant permission to create GitHub Issues.")
 
 
-def check(root: Path, action: str, project: str | None = None, remote_name: str = "origin") -> Context:
+def check(root: Path, action: str, remote_name: str = "origin") -> Context:
     uses_issues = action in {"objective", "idea", "intent"}
     for tool in ("git", "gh"):
         failure = f"Install or repair {tool} and make sure it is available on PATH."
@@ -175,8 +154,7 @@ def check(root: Path, action: str, project: str | None = None, remote_name: str 
         f"GitHub CLI authentication failed on {remote.host}. Check network access and the active account "
         f"with `gh auth status --hostname {remote.host}`, or sign in with `gh auth login --hostname {remote.host}`."
     )
-    auth = run(root, "gh", "api", "--hostname", remote.host, "--include", "user", failure=auth_help)
-    scopes = re.search(r"^x-oauth-scopes:[ \t]*([^\n]*)", auth, re.IGNORECASE | re.MULTILINE)
+    run(root, "gh", "api", "--hostname", remote.host, "--silent", "user", failure=auth_help)
     repo_help = f"Check that your gh account can access {remote.repository} on {remote.host}."
     settings = run(root, "gh", "api", "--hostname", remote.host, f"repos/{remote.repository}", failure=repo_help)
     try:
@@ -199,30 +177,9 @@ def check(root: Path, action: str, project: str | None = None, remote_name: str 
         root, "git", "ls-remote", "--exit-code", "--", remote_name, "HEAD",
         failure=f"Git could not read remote {remote_name}. {transport_help(remote)}",
     )
-    owner, name = remote.repository.split("/")
-    scope_help = f"For a gh-managed OAuth token, run `gh auth refresh --hostname {remote.host} -s project`."
-    project_help = f"Cannot read linked GitHub Projects. Check your Project access and GitHub CLI version. {scope_help}"
-    output = run(
-        root, "gh", "api", "--hostname", remote.host, "graphql", "--paginate", "--slurp",
-        "-f", f"query={PROJECT_QUERY}", "-f", f"owner={owner}", "-f", f"name={name}",
-        failure=project_help,
-    )
-    try:
-        pages = [page["data"]["repository"] for page in json.loads(output)]
-        can_create_issues = pages[0]["viewerCanCreateIssues"]
-        projects = [node for page in pages for node in page["projectsV2"]["nodes"]]
-    except (ValueError, KeyError, TypeError, IndexError):
-        raise PreflightError(project_help) from None
-    if uses_issues and not can_create_issues:
-        raise PreflightError("Ask a repository admin to grant permission to create GitHub Issues.")
-    if action == "intent" and scopes and scopes[1].strip():
-        if "project" not in {scope.strip() for scope in scopes[1].split(",")}:
-            raise PreflightError(f"Intent requires a token that can update GitHub Projects. {scope_help}")
-    try:
-        selected = select_project(projects, project, require_write=action == "intent")
-    except (KeyError, TypeError, AttributeError):
-        raise PreflightError(project_help) from None
-    return Context(root, remote_name, remote, default_branch, selected, can_push)
+    if uses_issues:
+        check_issue_access(root, remote)
+    return Context(root, remote_name, remote, default_branch, can_push)
 
 
 def check_push(context: Context, branch: str) -> None:
@@ -261,17 +218,16 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="Path in the target clone")
     parser.add_argument("--action", required=True, choices=("bootstrap", "objective", "idea", "intent"))
     parser.add_argument("--remote", default="origin", metavar="NAME", help="Target Git remote (default: origin)")
-    parser.add_argument("--project", metavar="OWNER/NUMBER", help="Select one of several open linked Projects")
     parser.add_argument("--push-branch", metavar="BRANCH", help="Also check write access, identity and push transport")
     args = parser.parse_args()
     try:
-        context = check(args.root, args.action, args.project, args.remote)
+        context = check(args.root, args.action, remote_name=args.remote)
         if args.push_branch:
             check_push(context, args.push_branch)
     except PreflightError as error:
         print(f"sdlc preflight: {error}", file=sys.stderr)
         return 2
-    print(f"SDLC preflight passed for {context.github_repo} and {context.project}.")
+    print(f"SDLC preflight passed for {context.github_repo}.")
     if args.push_branch:
         print("Push transport passed. GitHub may still enforce branch rules on the real push.")
     return 0
