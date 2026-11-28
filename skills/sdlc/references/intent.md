@@ -2,6 +2,12 @@
 
 **Goal:** Turn an idea or problem into a well-scoped GitHub workstream, not an immediate unreviewed coding session.
 
+## Promoting an Idea Issue
+
+When the human explicitly asks to pursue an `Idea:` Issue, use it for the steps below. Re-read the Issue and review its context in Codex before saving the agreed Intent. Update its title and body in place so its number, discussion, and links carry forward. Remove the `Idea:` prefix during that update, save the original idea under an **Original idea** heading as a Markdown block quote, and write the agreed intent and acceptance criteria in the same body. Remove `scope:idea` if applied and add `scope:intent` if available. Preserve other applicable labels. Recheck the updated Issue and present the usual implementation approval summary in Codex.
+
+## Intent workflow
+
 1. Read `OBJECTIVE.md` and `TECHNOLOGY.md` (when they exist), existing guidance, relevant code, Issues/PRs, Project board, and any Wiki documentation. Respect confirmed stack choices and preferences when proposing designs; surface any needed technology-policy change for human approval. Search for duplicate or overlapping work. If the idea conflicts with the objective, explain the conflict; propose a separate objective revision rather than silently expanding scope.
 2. Clarify **problem, outcome, constraints, non-goals, success criteria, and important uncertainties** **in the Codex conversation**. Present a short draft and specific questions there, not a direction to go review or edit an Issue. Ask only materially useful questions and offer a recommended design when tradeoffs can be reasoned about.
 3. Create or update a normal Issue. For a substantial outcome, use an **Intent Issue** with `scope:intent`. Record canonical content in its body:

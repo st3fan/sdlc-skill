@@ -148,6 +148,7 @@ def select_project(projects: list[dict], selection: str | None, require_write: b
 
 
 def check(root: Path, action: str, project: str | None = None, remote_name: str = "origin") -> Context:
+    uses_issues = action in {"objective", "idea", "intent"}
     for tool in ("git", "gh"):
         failure = f"Install or repair {tool} and make sure it is available on PATH."
         if shutil.which(tool) is None:
@@ -191,7 +192,7 @@ def check(root: Path, action: str, project: str | None = None, remote_name: str 
         raise PreflightError("Use an active GitHub repository. Restore this repository if work should resume here.")
     if not default_branch:
         raise PreflightError("Initialize the GitHub repository with a default branch and clone it before starting SDLC.")
-    if action in {"objective", "intent"} and not repo.get("has_issues"):
+    if uses_issues and not repo.get("has_issues"):
         raise PreflightError("Enable Issues in the repository settings for this SDLC action.")
 
     run(
@@ -212,7 +213,7 @@ def check(root: Path, action: str, project: str | None = None, remote_name: str 
         projects = [node for page in pages for node in page["projectsV2"]["nodes"]]
     except (ValueError, KeyError, TypeError, IndexError):
         raise PreflightError(project_help) from None
-    if action in {"objective", "intent"} and not can_create_issues:
+    if uses_issues and not can_create_issues:
         raise PreflightError("Ask a repository admin to grant permission to create GitHub Issues.")
     if action == "intent" and scopes and scopes[1].strip():
         if "project" not in {scope.strip() for scope in scopes[1].split(",")}:
@@ -258,7 +259,7 @@ def check_push(context: Context, branch: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="Path in the target clone")
-    parser.add_argument("--action", required=True, choices=("bootstrap", "objective", "intent"))
+    parser.add_argument("--action", required=True, choices=("bootstrap", "objective", "idea", "intent"))
     parser.add_argument("--remote", default="origin", metavar="NAME", help="Target Git remote (default: origin)")
     parser.add_argument("--project", metavar="OWNER/NUMBER", help="Select one of several open linked Projects")
     parser.add_argument("--push-branch", metavar="BRANCH", help="Also check write access, identity and push transport")
