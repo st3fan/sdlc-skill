@@ -1,6 +1,6 @@
 # Stefan's Development Lifecycle
 
-A reusable **Codex skill** for a solo, GitHub-native, AI-assisted software development lifecycle. Install it once and use the same three actions in any project. The project repository keeps only lightweight operating guides and durable project-specific guidance, not a private copy of the skill.
+A reusable **Codex skill** for a solo, GitHub-native, AI-assisted software development lifecycle. Install it once and use the same actions in any project. The project repository keeps lightweight operating guides and durable project-specific guidance.
 
 Inspired by [Anthropic's AI-Native SDLC Playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook), adapted to GitHub Issues, Projects, PRs, and trunk-based development.
 
@@ -12,9 +12,10 @@ From a project directory, start `codex` and type:
 | --- | --- | --- |
 | **bootstrap** | `$sdlc bootstrap` | Discuss the technology stack and preferences, then open a **Bootstrap PR** containing `AGENTS.md`, `HUMANS.md`, and `TECHNOLOGY.md` as needed—without changing your current checkout |
 | **objective** | `$sdlc objective` | Discuss purpose and direction, capture a normal Intent Issue, and propose `OBJECTIVE.md` in a PR after approval |
+| **idea** | `$sdlc idea Explore a local cache` | Record possible future work as an `Idea:` Issue |
 | **intent** | `$sdlc intent Add target exclusions` | Clarify a workstream, write the GitHub Issue body, apply labels, and plan sub-issues and reviewable PRs |
 
-`$sdlc` activates **one skill**. The next word is an *action argument*, not a shell subcommand or another skill. You can also invoke it using Codex's `/skills` picker. Natural-language requests or reports about new features, bugs, refactors, maintenance, or investigations use the `intent` action without requiring `$sdlc`; name an action explicitly when you want `bootstrap` or `objective`.
+`$sdlc` activates one skill in Codex. The next word selects the action. You can also use Codex's `/skills` picker. Say “save this as an idea” to capture possible future work. Actionable requests about features, bugs, refactors, maintenance, and investigations use `intent`. Name `bootstrap` or `objective` when you want those actions.
 
 ## Install once for all projects (recommended)
 
@@ -56,6 +57,12 @@ The **Codex conversation** is where you and the agent develop the objective or i
 
 Example: after `$sdlc objective`, Codex should summarize the project direction, ask whether AI behavior or proposed exclusions are correct, update the Issue body as answers are confirmed, and request approval in Codex before proposing the `OBJECTIVE.md` PR.
 
+## Capture ideas for later
+
+Use `$sdlc idea <summary>` in Codex or file a GitHub Issue with an `Idea:` title prefix and a short description. Use `scope:idea` when the repository has that label. Ideas can stay open for discussion or be closed when you decide to drop them.
+
+When you want to pursue one, ask Codex to turn that Issue into an Intent. The issue number and discussion carry forward, and the body keeps the original idea as a quote alongside the new intent and acceptance criteria. Implementation requires its own approval.
+
 ## Attention during execution
 
 Once you authorize implementation, Codex handles routine code, test, documentation, and PR preparation choices without asking at every step. It investigates ordinary failures and asks when a decision would materially change the agreed outcome, scope, architecture, security, compatibility, cost, or operations. A request for a decision should include the evidence, a recommendation, and the consequences. Codex can continue unrelated authorized work while waiting for your answer. Separate approvals for merges, releases, deployments, and impactful live actions still apply.
@@ -72,7 +79,7 @@ For a CLI, this may mean a native executable distributed through GitHub Releases
 2. Create an open GitHub Project with a single-select **Status** field and at least one option. From the repository's **Projects** tab, link the Project and make sure your `gh` account has access. Intent work requires Project write access. For a `gh` OAuth token, grant the Project scope with `gh auth refresh -s project`. Start Codex from the clone after completing this setup. [GitHub's Project linking instructions](https://docs.github.com/en/issues/planning-and-tracking-with-projects/managing-your-project/adding-your-project-to-a-repository)
 3. Run `$sdlc bootstrap`. Codex inspects the repository, identifies whether it is a CLI, library, service, or app, and asks focused questions about languages, frameworks, storage, **packaging**, **distribution**, **hosting**, **deployment**, tooling, and engineering preferences *where relevant*. A CLI can have no hosting, and an early project may leave deployment **Undecided**. Prefer the simplest current fit. Codex presents the `TECHNOLOGY.md` draft for approval in conversation, then opens a **Bootstrap: Stefan's Development Lifecycle** PR with `AGENTS.md`, `HUMANS.md`, and the technology policy. Review and merge the PR.
 4. Run `$sdlc objective`. Codex asks focused questions about purpose, audience, outcomes, direction, non-goals, and principles. It records the proposal in a regular GitHub Intent Issue body, then opens a PR for `OBJECTIVE.md` after your approval.
-5. Run `$sdlc intent <your idea>` whenever you want to begin another stream of work.
+5. Run `$sdlc intent <work to pursue>` to begin another stream of work. Use `$sdlc idea <summary>` to save a possibility for later.
 
 No special Issue #1, Version Issue, or version-based PR stack is required. For an existing repository, the skill adapts its guidance while retaining existing security and operational constraints.
 
@@ -92,7 +99,7 @@ Preflight checks Git with the clone's configured SSH or HTTPS transport. For SSH
 
 | Artifact | Scope | Purpose |
 | --- | --- | --- |
-| `skills/sdlc/SKILL.md` + references | **Global SDLC** | Rules for bootstrap, objective, intent, and the GitHub-native lifecycle |
+| `skills/sdlc/SKILL.md` + references | **Global SDLC** | Rules for bootstrap, objective, idea, intent, and the GitHub-native lifecycle |
 | `skills/sdlc/assets/*` + bootstrap scripts | **Global SDLC** | Canonical managed sections, safe updater, and branch/PR orchestration |
 | `AGENTS.md` | **Project-specific + managed global section** | Local agent instructions, safety constraints, and pointer to the skill |
 | `HUMANS.md` | **Project-specific + managed global section** | How humans invoke the skill and interact with this repository |
@@ -100,6 +107,7 @@ Preflight checks Git with the clone's configured SSH or HTTPS transport. For SSH
 | `OBJECTIVE.md` | **Project-specific** | Enduring project purpose, direction, outcomes, and non-goals |
 | `VERSIONS.md` (optional) | **Project-specific** | Versioning and release policy; never assumed globally |
 | GitHub Intent Issue **body** | **Per workstream** | Intent, requirements, design, plan, decisions, acceptance criteria |
+| GitHub Idea Issue | **Per idea** | A short record of possible future work |
 | GitHub sub-issues, labels, Project | **Per workstream** | Deliverable decomposition, classification, status |
 | GitHub PRs / PR stacks, CI | **Per workstream** | Reviewable code delivery and validation |
 | GitHub Wiki | **Project-specific** | Durable technical and operational knowledge |
@@ -146,6 +154,7 @@ skills/sdlc/
   references/bootstrap.md
   references/technology.md
   references/objective.md
+  references/idea.md
   references/intent.md
   scripts/bootstrap.py
   scripts/bootstrap_pr.py

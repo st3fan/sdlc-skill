@@ -39,6 +39,7 @@ class GitHubPreflightTests(unittest.TestCase):
             "permissions": {"push": True},
         }
         self.scopes = "repo, project"
+        self.can_create_issues = True
         self.pages = [[project()]]
         self.calls: list[tuple[str, ...]] = []
         self.transport_works = True
@@ -70,7 +71,7 @@ class GitHubPreflightTests(unittest.TestCase):
             return json.dumps(self.repo)
         if args[4:7] == ("graphql", "--paginate", "--slurp"):
             return json.dumps([{"data": {"repository": {
-                "viewerCanCreateIssues": True,
+                "viewerCanCreateIssues": self.can_create_issues,
                 "projectsV2": {"nodes": projects},
             }}} for projects in self.pages])
         self.fail(f"Unexpected command: {args}")
@@ -117,6 +118,21 @@ class GitHubPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(preflight.PreflightError, "auth refresh.*-s project"):
             preflight.check(self.root, "intent")
 
+    def test_idea_capture_accepts_read_access_to_the_linked_project(self) -> None:
+        self.pages = [[project(viewerCanUpdate=False)]]
+        self.scopes = "repo, read:project"
+        self.assertEqual(preflight.check(self.root, "idea").project, project()["url"])
+
+    def test_idea_capture_requires_issues_to_be_enabled(self) -> None:
+        self.repo["has_issues"] = False
+        with self.assertRaisesRegex(preflight.PreflightError, "Enable Issues"):
+            preflight.check(self.root, "idea")
+
+    def test_idea_capture_requires_permission_to_create_issues(self) -> None:
+        self.can_create_issues = False
+        with self.assertRaisesRegex(preflight.PreflightError, "permission to create GitHub Issues"):
+            preflight.check(self.root, "idea")
+
     def test_disallows_a_push_url_to_a_different_repo(self) -> None:
         context = preflight.check(self.root, "intent")
         with patch.object(preflight, "run", side_effect=["", "", "", "git@github.com:example/other.git"]) as run:
@@ -134,7 +150,7 @@ class DiagnosticTests(unittest.TestCase):
             gh.chmod(0o755)
             environment = os.environ | {"PATH": f"{root}{os.pathsep}{os.environ['PATH']}"}
             result = subprocess.run(
-                [sys.executable, "-B", str(SCRIPTS / "github_preflight.py"), "--action", "intent"],
+                [sys.executable, "-B", str(SCRIPTS / "github_preflight.py"), "--action", "idea"],
                 cwd=root, env=environment, capture_output=True, text=True, check=False,
             )
         self.assertEqual(result.returncode, 2)

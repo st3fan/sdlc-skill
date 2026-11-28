@@ -1,6 +1,6 @@
 ---
 name: sdlc
-description: Stefan's Development Lifecycle for Codex. Use for project bootstrap or objective work and for new features, bug reports, refactors, maintenance tasks, or investigations, even when the developer does not name the skill. Route new work to $sdlc intent. Explicit actions are $sdlc bootstrap, $sdlc objective, and $sdlc intent.
+description: Stefan's Development Lifecycle for Codex. Use for project bootstrap, objective work, capturing ideas for later, or pursuing features, bugs, refactors, maintenance, and investigations. Route requests to capture future ideas to $sdlc idea and actionable work to $sdlc intent, even when the developer does not name the skill. Explicit actions are $sdlc bootstrap, $sdlc objective, $sdlc idea, and $sdlc intent.
 ---
 
 # Stefan's Development Lifecycle
@@ -13,9 +13,10 @@ Interpret the word after `$sdlc` as the **action argument** (not a separate inst
 
 - `bootstrap`: **discuss and approve technology choices**, then open a Bootstrap PR that creates or refreshes `AGENTS.md`, `HUMANS.md`, and project-specific `TECHNOLOGY.md` (when missing or deliberately revised). File creation alone is not completion.
 - `objective`: clarify or revise enduring project direction and propose `OBJECTIVE.md`.
+- `idea`: capture a possibility for future work as an ordinary GitHub Issue.
 - `intent`: create/refine a GitHub Intent Issue, with optional sub-issues and proposed implementation slices.
 
-If the developer names an action, follow it. Otherwise, treat a natural-language request or report of new feature work, a bug, a refactor, maintenance, or an investigation as `intent`. Continue an existing Intent for follow-up work. Informational questions, status requests, merges, releases, and deployments do not start a new Intent. Honor an explicit request to bypass SDLC for a particular task. Ask which action the developer wants only when the action remains genuinely unclear after checking context. Invoking the skill does not authorize implementation; do not silently start coding. Follow the action-specific reference files below.
+If the developer names an action, follow it. Route requests to save a possibility for later to `idea`. Treat actionable natural-language requests or reports about features, bugs, refactors, maintenance, or investigations as `intent`. Continue an existing Intent for follow-up work. Move an `Idea:` Issue into Intent planning only when the developer explicitly asks to pursue it. Reading or reviewing an Idea leaves it in the Idea stage. Informational questions, status requests, merges, releases, and deployments do not start a new Intent. Honor an explicit request to bypass SDLC for a particular task. Ask which action the developer wants only when the action remains genuinely unclear after checking context. Invoking the skill does not authorize implementation. Follow the action-specific reference files below.
 
 ## Required preflight
 
@@ -59,6 +60,10 @@ Read [references/bootstrap.md](references/bootstrap.md) and [references/technolo
 ### `$sdlc objective`
 
 Read [references/objective.md](references/objective.md). Ask focused questions and **review/refine the proposed direction in the Codex conversation**, while maintaining the draft in a normal GitHub Intent Issue body. Summarize the full proposal and request approval **in conversation**. Upon approval propose the durable `OBJECTIVE.md` in a PR. Never create or privilege Issue #1. No implementation without approval.
+
+### `$sdlc idea`
+
+Read [references/idea.md](references/idea.md). Save the possibility as a short `Idea:` Issue and return its link. A human can later initiate Intent planning for the same Issue.
 
 ### `$sdlc intent`
 

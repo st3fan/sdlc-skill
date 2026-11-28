@@ -7,13 +7,16 @@ This project uses the **`$sdlc` Codex skill**. Install it once for your user acc
 | --- | --- |
 | Discuss technology choices and open a Bootstrap PR for the project guides | `$sdlc bootstrap` |
 | Define or change project purpose and direction | `$sdlc objective` |
+| Record a possibility for future work | `$sdlc idea` |
 | Start a feature, fix, investigation, or other stream of work | `$sdlc intent` |
 
-These are instructions to a single skill, **not shell commands** or three separate installed skills. You can add detail after the action, for example:
+Each action is an argument to the `$sdlc` skill in Codex. You can add details after the action.
 
 > `$sdlc intent Improve scan preflight reporting. Help me clarify acceptance criteria and create an Issue; don't implement yet.`
 
 You can also describe new work naturally, such as “Let's work on target exclusions” or “There is a bug in scan preflight.” Codex treats those as `$sdlc intent` requests without requiring the skill name. Follow-ups continue the existing Intent. Informational questions, status requests, merges, releases, and deployments do not create a new one. You can explicitly opt out of SDLC for a particular task.
+
+Say “save this as an idea” to record future work in an ordinary GitHub Issue with an `Idea:` title prefix. You can also file one directly in GitHub. When you're ready to pursue it, ask Codex to turn that Issue into an Intent. Codex keeps the same Issue and preserves the original idea.
 
 **Typical first-time setup:** `$sdlc bootstrap` → review and merge the Bootstrap PR → `$sdlc objective` → `$sdlc intent`. Bootstrap asks relevant questions about the stack, **packaging and distribution**, and **hosting/deployment when applicable**, plus preferences and tradeoffs. It accepts **Not applicable** and **Undecided** instead of assuming containers or Kubernetes. Codex then creates or updates `AGENTS.md`, `HUMANS.md`, and `TECHNOLOGY.md` **on a temporary branch and opens a PR**, preserving custom sections and existing technology choices unless you approve changes; it never writes directly to trunk or merges for you. Re-run it after updating the installed skill to propose managed-section updates in another PR. When nothing has changed, no PR is needed.
 
@@ -25,6 +28,7 @@ You can also describe new work naturally, such as “Let's work on target exclus
 - `OBJECTIVE.md` in Git describes *why the project exists* and its enduring direction.
 - `TECHNOLOGY.md` in Git records the chosen stack, technology preferences, reasoning, and open constraints; bootstrap discusses these choices with you first.
 - GitHub Issue **bodies** contain the current intent, plans, decisions, and acceptance criteria; native sub-issues break up outcomes.
+- `Idea:` Issues hold possibilities for future work until a human decides whether to pursue them.
 - GitHub labels classify Issues, Projects track status, PRs/stacks carry code review, and the Wiki holds reusable architectural knowledge.
 - `AGENTS.md` contains project-specific agent safeguards; `VERSIONS.md` (if present) defines the project's independent release rules.
 
