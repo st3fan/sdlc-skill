@@ -40,10 +40,10 @@ def read_technology(path: Path) -> str:
 
 def bootstrap(
     root: Path, *, dry_run: bool = False, technology_file: Path | None = None,
-    project: str | None = None, remote_name: str = "origin",
+    remote_name: str = "origin",
 ) -> str:
     root = root.resolve()
-    context = check(root, "bootstrap", project, remote_name)
+    context = check(root, "bootstrap", remote_name=remote_name)
     if context.root != root:
         raise ValueError(f"Run from the target repository root: {context.root}")
     repository = context.github_repo
@@ -150,7 +150,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--dry-run", action="store_true", help="Preview the proposed diff; don't push or open a PR")
-    parser.add_argument("--project", metavar="OWNER/NUMBER", help="Select one of several open linked Projects")
     parser.add_argument("--remote", default="origin", metavar="NAME", help="Target Git remote (default: origin)")
     parser.add_argument(
         "--technology-file", type=Path,
@@ -160,7 +159,7 @@ def main() -> int:
     try:
         print(bootstrap(
             args.root, dry_run=args.dry_run, technology_file=args.technology_file,
-            project=args.project, remote_name=args.remote,
+            remote_name=args.remote,
         ))
     except (OSError, ValueError, RuntimeError, KeyError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
         detail = error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error)

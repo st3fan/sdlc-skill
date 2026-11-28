@@ -2,7 +2,7 @@
 
 A reusable **Codex skill** for a solo, GitHub-native, AI-assisted software development lifecycle. Install it once and use the same actions in any project. The project repository keeps lightweight operating guides and durable project-specific guidance.
 
-Inspired by [Anthropic's AI-Native SDLC Playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook), adapted to GitHub Issues, Projects, PRs, and trunk-based development.
+Inspired by Anthropic's AI-Native SDLC Playbook, adapted to GitHub Issues, PRs, and trunk-based development. [Playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook)
 
 ## Use it in Codex CLI/TUI
 
@@ -75,11 +75,10 @@ For a CLI, this may mean a native executable distributed through GitHub Releases
 
 ## Start a new project
 
-1. Create or choose a GitHub repository with a default branch, then clone it locally. Git, Python 3.10 or newer, and an authenticated GitHub CLI (`gh`) are required.
-2. Create an open GitHub Project with a single-select **Status** field and at least one option. From the repository's **Projects** tab, link the Project and make sure your `gh` account has access. Intent work requires Project write access. For a `gh` OAuth token, grant the Project scope with `gh auth refresh -s project`. Start Codex from the clone after completing this setup. [GitHub's Project linking instructions](https://docs.github.com/en/issues/planning-and-tracking-with-projects/managing-your-project/adding-your-project-to-a-repository)
-3. Run `$sdlc bootstrap`. Codex inspects the repository, identifies whether it is a CLI, library, service, or app, and asks focused questions about languages, frameworks, storage, **packaging**, **distribution**, **hosting**, **deployment**, tooling, and engineering preferences *where relevant*. A CLI can have no hosting, and an early project may leave deployment **Undecided**. Prefer the simplest current fit. Codex presents the `TECHNOLOGY.md` draft for approval in conversation, then opens a **Bootstrap: Stefan's Development Lifecycle** PR with `AGENTS.md`, `HUMANS.md`, and the technology policy. Review and merge the PR.
-4. Run `$sdlc objective`. Codex asks focused questions about purpose, audience, outcomes, direction, non-goals, and principles. It records the proposal in a regular GitHub Intent Issue body, then opens a PR for `OBJECTIVE.md` after your approval.
-5. Run `$sdlc intent <work to pursue>` to begin another stream of work. Use `$sdlc idea <summary>` to save a possibility for later.
+1. Create or choose a GitHub repository with a default branch, then clone it locally. Git, Python 3.10 or newer, and an authenticated GitHub CLI (`gh`) are required. Start Codex from the clone.
+2. Run `$sdlc bootstrap`. Codex inspects the repository, identifies whether it is a CLI, library, service, or app, and asks focused questions about languages, frameworks, storage, **packaging**, **distribution**, **hosting**, **deployment**, tooling, and engineering preferences *where relevant*. A CLI can have no hosting, and an early project may leave deployment **Undecided**. Prefer the simplest current fit. Codex presents the `TECHNOLOGY.md` draft for approval in conversation, then opens a **Bootstrap: Stefan's Development Lifecycle** PR with `AGENTS.md`, `HUMANS.md`, and the technology policy. Review and merge the PR.
+3. Run `$sdlc objective`. Codex asks focused questions about purpose, audience, outcomes, direction, non-goals, and principles. It records the proposal in a regular GitHub Intent Issue body, then opens a PR for `OBJECTIVE.md` after your approval.
+4. Run `$sdlc intent <work to pursue>` to begin another stream of work. Use `$sdlc idea <summary>` to save a possibility for later.
 
 No special Issue #1, Version Issue, or version-based PR stack is required. For an existing repository, the skill adapts its guidance while retaining existing security and operational constraints.
 
@@ -91,7 +90,7 @@ The skill runs preflight before every action, including first-time bootstrap. Yo
 python3 "$HOME/.local/share/sdlc-skill/skills/sdlc/scripts/github_preflight.py" --action bootstrap
 ```
 
-Preflight uses `origin` by default. Pass `--remote NAME` for a different target remote and `--project OWNER/NUMBER` when several open Projects are linked. Use the same selections for any direct Bootstrap PR commands. Before pushing, use `--push-branch BRANCH` to check repository write access, Git identity, and push transport. GitHub can still enforce branch rules on the real push.
+Preflight uses `origin` by default. If the target uses a different remote, pass `--remote NAME` to preflight and any direct Bootstrap PR commands. Before pushing, use `--push-branch BRANCH` to check repository write access, Git identity, and push transport. GitHub can still enforce branch rules on the real push.
 
 Preflight checks Git with the clone's configured SSH or HTTPS transport. For SSH on macOS or Linux, check the key, the agent, and the verified GitHub host key. For HTTPS, `gh auth login --git-protocol https` and `gh auth setup-git` let Git use `gh` as a credential helper. To migrate an existing clone from SSH to HTTPS, update its `origin` URL and any separate push URL too. [GitHub SSH troubleshooting](https://docs.github.com/en/authentication/troubleshooting-ssh) · [GitHub CLI authentication](https://docs.github.com/en/github-cli/github-cli/authenticating-with-github-cli)
 
@@ -106,9 +105,9 @@ Preflight checks Git with the clone's configured SSH or HTTPS transport. For SSH
 | `TECHNOLOGY.md` | **Project-specific** | Selected stack; packaging and distribution; applicable hosting and deployment; preferences, rationale, constraints, and open choices |
 | `OBJECTIVE.md` | **Project-specific** | Enduring project purpose, direction, outcomes, and non-goals |
 | `VERSIONS.md` (optional) | **Project-specific** | Versioning and release policy; never assumed globally |
-| GitHub Intent Issue **body** | **Per workstream** | Intent, requirements, design, plan, decisions, acceptance criteria |
+| GitHub Intent Issue **body** | **Per workstream** | Intent, requirements, design, plan, decisions, acceptance criteria, progress, and blockers |
 | GitHub Idea Issue | **Per idea** | A short record of possible future work |
-| GitHub sub-issues, labels, Project | **Per workstream** | Deliverable decomposition, classification, status |
+| GitHub sub-issues and labels | **Per workstream** | Distinct work items and classification |
 | GitHub PRs / PR stacks, CI | **Per workstream** | Reviewable code delivery and validation |
 | GitHub Wiki | **Project-specific** | Durable technical and operational knowledge |
 

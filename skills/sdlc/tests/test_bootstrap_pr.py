@@ -91,27 +91,14 @@ with Path(os.environ["SDLC_GH_LOG"]).open("a", encoding="utf-8") as out:
 
 if args == ["--version"]:
     print("gh version 2.104.0")
-elif args[:4] == ["api", "--hostname", "github.com", "--include"] and args[4:] == ["user"]:
-    print("HTTP/2 200 OK\\nX-OAuth-Scopes: project, repo\\n\\n{}")
+elif args == ["api", "--hostname", "github.com", "--silent", "user"]:
+    pass
 elif args == ["api", "--hostname", "github.com", "repos/example/project"]:
     print(json.dumps({
         "full_name": "example/project",
         "default_branch": "main",
         "permissions": {"push": True},
     }))
-elif args[:4] == ["api", "--hostname", "github.com", "graphql"]:
-    projects = [] if os.environ.get("SDLC_NO_PROJECT") else [{
-        "number": 1,
-        "url": "https://github.com/users/example/projects/1",
-        "closed": False,
-        "viewerCanUpdate": True,
-        "owner": {"login": "example"},
-        "field": {"__typename": "ProjectV2SingleSelectField", "options": [{"id": "todo"}]},
-    }]
-    print(json.dumps([{"data": {"repository": {
-        "viewerCanCreateIssues": True,
-        "projectsV2": {"nodes": projects},
-    }}}]))
 elif args[:2] == ["pr", "list"]:
     print(os.environ.get("SDLC_EXISTING_PRS", "[]"))
 elif args[:2] == ["pr", "create"]:
@@ -276,14 +263,6 @@ else:
         self.assertEqual((self.project / "uncommitted.txt").read_text(), "retain")
         self.assertEqual(self.remote_bootstrap_branches(), [])
         self.assertEqual(self.gh_calls(), [["--version"]])
-
-    def test_missing_linked_project_blocks_bootstrap(self) -> None:
-        with patch.dict(os.environ, {"SDLC_NO_PROJECT": "1"}):
-            with self.assertRaisesRegex(ValueError, "No open GitHub Project"):
-                bootstrap_pr.bootstrap(self.project, technology_file=self.technology_draft)
-        self.assert_checkout_unchanged()
-        self.assertEqual(self.remote_bootstrap_branches(), [])
-        self.assertFalse(any(args[0] == "pr" for args in self.gh_calls()))
 
     def test_existing_bootstrap_pr_is_reported_instead_of_duplicate(self) -> None:
         existing = [{

@@ -17,15 +17,7 @@ with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
     import github_preflight as preflight
 
 
-def project(number: int = 1, **overrides: object) -> dict:
-    return {
-        "number": number,
-        "url": f"https://github.com/users/example/projects/{number}",
-        "owner": {"login": "example"},
-        "closed": False,
-        "viewerCanUpdate": True,
-        "field": {"__typename": "ProjectV2SingleSelectField", "options": [{"id": "todo"}]},
-    } | overrides
+ISSUE_ACTIONS = ("idea", "objective", "intent")
 
 
 class GitHubPreflightTests(unittest.TestCase):
@@ -38,9 +30,7 @@ class GitHubPreflightTests(unittest.TestCase):
             "has_issues": True,
             "permissions": {"push": True},
         }
-        self.scopes = "repo, project"
         self.can_create_issues = True
-        self.pages = [[project()]]
         self.calls: list[tuple[str, ...]] = []
         self.transport_works = True
         self.patch(preflight.shutil, "which", lambda name: name)
@@ -59,21 +49,21 @@ class GitHubPreflightTests(unittest.TestCase):
             return str(self.root)
         if args[:2] == ("git", "rev-parse"):
             return "deadbeef"
+        if args[:2] == ("git", "status"):
+            return ""
         if args[:3] == ("git", "remote", "get-url"):
             return self.remote_url
         if args[:2] == ("git", "ls-remote"):
             if not self.transport_works:
                 raise preflight.PreflightError(failure)
             return "deadbeef\tHEAD"
-        if args[-1] == "user":
-            return f"HTTP/2 200 OK\nX-OAuth-Scopes: {self.scopes}\n\n{{}}"
+        if args == ("gh", "api", "--hostname", "github.com", "--silent", "user"):
+            return ""
         if args[-1] == "repos/example/project":
             return json.dumps(self.repo)
-        if args[4:7] == ("graphql", "--paginate", "--slurp"):
-            return json.dumps([{"data": {"repository": {
-                "viewerCanCreateIssues": self.can_create_issues,
-                "projectsV2": {"nodes": projects},
-            }}} for projects in self.pages])
+        if args[:5] == ("gh", "api", "--hostname", "github.com", "graphql"):
+            self.assertNotIn("projectsV2", args[6])
+            return json.dumps({"data": {"repository": {"viewerCanCreateIssues": self.can_create_issues}}})
         self.fail(f"Unexpected command: {args}")
 
     def test_missing_gh_stops_before_checkout_probes(self) -> None:
@@ -88,50 +78,41 @@ class GitHubPreflightTests(unittest.TestCase):
             preflight.check(self.root, "intent")
         self.assertFalse(any(args[:2] == ("gh", "api") for args in self.calls))
 
-    def test_https_fetch_failure_stops_before_project_lookup(self) -> None:
+    def test_https_fetch_failure_stops_before_issue_access_check(self) -> None:
         self.transport_works = False
         with self.assertRaisesRegex(preflight.PreflightError, "gh auth setup-git"):
             preflight.check(self.root, "intent")
         self.assertEqual(self.calls[-1][:2], ("git", "ls-remote"))
 
-    def test_selects_a_project_on_a_later_page(self) -> None:
-        self.pages = [[project(1, closed=True), project(2)], [project(3)]]
-        with self.assertRaisesRegex(preflight.PreflightError, "example/2, example/3"):
-            preflight.check(self.root, "intent")
-        context = preflight.check(self.root, "intent", "Example/3", remote_name="upstream")
-        self.assertEqual(context.project, "https://github.com/users/example/projects/3")
+    def test_uses_the_selected_git_remote(self) -> None:
+        context = preflight.check(self.root, "intent", remote_name="upstream")
+        self.assertEqual(context.remote_name, "upstream")
         self.assertIn(("git", "ls-remote", "--exit-code", "--", "upstream", "HEAD"), self.calls)
 
-    def test_rejects_unusable_status(self) -> None:
-        self.pages = [[project(field={"__typename": "ProjectV2SingleSelectField", "options": []})]]
-        with self.assertRaisesRegex(preflight.PreflightError, "single-select Status field"):
-            preflight.check(self.root, "intent")
+    def test_all_actions_pass_without_project_access(self) -> None:
+        for action in ("bootstrap", *ISSUE_ACTIONS):
+            with self.subTest(action=action):
+                self.calls.clear()
+                context = preflight.check(self.root, action)
+                self.assertEqual(context.github_repo, "github.com/example/project")
+                graphql_calls = [args for args in self.calls if args[4:5] == ("graphql",)]
+                self.assertEqual(len(graphql_calls), 0 if action == "bootstrap" else 1)
 
-    def test_requires_board_write_access_for_intent(self) -> None:
-        self.pages = [[project(viewerCanUpdate=False)]]
-        preflight.check(self.root, "objective")
-        with self.assertRaisesRegex(preflight.PreflightError, "grant write access"):
-            preflight.check(self.root, "intent")
-
-    def test_read_only_oauth_scope_blocks_intent(self) -> None:
-        self.scopes = "repo, read:project"
-        with self.assertRaisesRegex(preflight.PreflightError, "auth refresh.*-s project"):
-            preflight.check(self.root, "intent")
-
-    def test_idea_capture_accepts_read_access_to_the_linked_project(self) -> None:
-        self.pages = [[project(viewerCanUpdate=False)]]
-        self.scopes = "repo, read:project"
-        self.assertEqual(preflight.check(self.root, "idea").project, project()["url"])
-
-    def test_idea_capture_requires_issues_to_be_enabled(self) -> None:
+    def test_issue_actions_require_issues_to_be_enabled(self) -> None:
         self.repo["has_issues"] = False
-        with self.assertRaisesRegex(preflight.PreflightError, "Enable Issues"):
-            preflight.check(self.root, "idea")
+        preflight.check(self.root, "bootstrap")
+        for action in ISSUE_ACTIONS:
+            with self.subTest(action=action):
+                with self.assertRaisesRegex(preflight.PreflightError, "Enable Issues"):
+                    preflight.check(self.root, action)
 
-    def test_idea_capture_requires_permission_to_create_issues(self) -> None:
+    def test_issue_actions_require_permission_to_create_issues(self) -> None:
         self.can_create_issues = False
-        with self.assertRaisesRegex(preflight.PreflightError, "permission to create GitHub Issues"):
-            preflight.check(self.root, "idea")
+        preflight.check(self.root, "bootstrap")
+        for action in ISSUE_ACTIONS:
+            with self.subTest(action=action):
+                with self.assertRaisesRegex(preflight.PreflightError, "permission to create GitHub Issues"):
+                    preflight.check(self.root, action)
 
     def test_disallows_a_push_url_to_a_different_repo(self) -> None:
         context = preflight.check(self.root, "intent")

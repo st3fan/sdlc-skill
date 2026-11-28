@@ -1,7 +1,7 @@
 <!-- sdlc:managed:start -->
 # Working with Stefan's Development Lifecycle
 
-This project uses the **`$sdlc` Codex skill**. Install it once for your user account to use it across repositories. Before any SDLC action, including first-time bootstrap, clone the target GitHub repository and set up and link its GitHub Project. Run Codex from the clone with working `git` and authenticated `gh`, then invoke one of the following:
+This project uses the **`$sdlc` Codex skill**. Install it once for your user account to use it across repositories. Before any SDLC action, including first-time bootstrap, run Codex from a local clone of the target GitHub repository with working `git` and authenticated `gh`. Then choose an action.
 
 | What you want | What to type in Codex |
 | --- | --- |
@@ -27,9 +27,9 @@ Say “save this as an idea” to record future work in an ordinary GitHub Issue
 **Where information lives:**
 - `OBJECTIVE.md` in Git describes *why the project exists* and its enduring direction.
 - `TECHNOLOGY.md` in Git records the chosen stack, technology preferences, reasoning, and open constraints; bootstrap discusses these choices with you first.
-- GitHub Issue **bodies** contain the current intent, plans, decisions, and acceptance criteria; native sub-issues break up outcomes.
+- GitHub Issue **bodies** contain the current intent, plans, decisions, acceptance criteria, progress, and blockers. Native sub-issues break work into distinct outcomes.
 - `Idea:` Issues hold possibilities for future work until a human decides whether to pursue them.
-- GitHub labels classify Issues, Projects track status, PRs/stacks carry code review, and the Wiki holds reusable architectural knowledge.
+- GitHub labels classify Issues. Linked PRs and PR stacks carry code review, and the Wiki holds reusable architectural knowledge.
 - `AGENTS.md` contains project-specific agent safeguards; `VERSIONS.md` (if present) defines the project's independent release rules.
 
 **Resuming:** give Codex the Issue number: `$sdlc intent Continue #123: read the Issue body, sub-issues, linked PRs and current status before proposing a next step.`
