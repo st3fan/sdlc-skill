@@ -8,7 +8,7 @@ When the human explicitly asks to pursue an `Idea:` Issue, use it for the steps 
 
 ## Intent workflow
 
-1. Read `OBJECTIVE.md` and `TECHNOLOGY.md` when present, along with existing guidance, relevant code, Issues, linked PRs, and Wiki documentation. Respect confirmed stack choices and preferences when proposing designs. Surface any technology-policy change for human approval. Search for duplicate or overlapping work. If the idea conflicts with the objective, explain the conflict and propose a separate objective revision.
+1. Read the [repository and component guidance](repository-guidance.md) for the affected paths, along with relevant code, Issues, linked PRs, and Wiki documentation. Use the applicable objectives and confirmed technology choices when proposing designs. Surface any technology-policy change for human approval. Search for duplicate or overlapping work. If the idea conflicts with the objective, explain the conflict and propose a separate objective revision.
 2. Clarify **problem, outcome, constraints, non-goals, success criteria, and important uncertainties** **in the Codex conversation**. Present a short draft and specific questions there, not a direction to go review or edit an Issue. Ask only materially useful questions and offer a recommended design when tradeoffs can be reasoned about.
 3. Create or update a normal Issue. For a substantial outcome, use an **Intent Issue** with `scope:intent`. Record canonical content in its body:
    ```markdown
